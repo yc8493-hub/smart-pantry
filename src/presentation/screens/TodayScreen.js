@@ -24,7 +24,7 @@ import { MealRecommendationEngine } from '../../services/ai/mealRecommendationEn
 import { macroCalorieGap } from '../../core/utils/nutrition';
 import { useLanguage } from '../../hooks/useLanguage';
 
-export function TodayScreen({ pantryItems, nutritionState, onLogMeal, premium, onSubscribe, onUndo, onDeleteEntry }) {
+export function TodayScreen({ pantryItems, nutritionState, onLogMeal, premium, onSubscribe, canUndo, onUndo }) {
   const { t, language, setLanguage, languages } = useLanguage();
   const { goals, todayTotals, weeklyTotalsByDay, updateGoals } = nutritionState;
   const [showWeek, setShowWeek] = useState(false);
@@ -81,7 +81,6 @@ export function TodayScreen({ pantryItems, nutritionState, onLogMeal, premium, o
 
   const handleUndoMeal = async () => {
     await onUndo?.();
-    if (lastEntryId) await onDeleteEntry?.(lastEntryId);
     setLastEntryId(null);
   };
 
@@ -121,7 +120,7 @@ export function TodayScreen({ pantryItems, nutritionState, onLogMeal, premium, o
           </View>
         </View>
 
-        {lastEntryId && (
+        {(canUndo || lastEntryId) && (
           <TouchableOpacity style={styles.undoBar} onPress={handleUndoMeal}>
             <Text style={styles.undoText}>{t('undo')}</Text>
           </TouchableOpacity>

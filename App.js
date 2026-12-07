@@ -99,7 +99,7 @@ export default function App() {
     async (meal) => {
       const scale = meal.servings || 1;
       const usage = (meal.usage || []).map((item) => ({ ...item, grams: Math.round(item.grams * scale) }));
-      const deductions = await pantry.applyUsage(usage);
+      const deductions = await pantry.applyUsage(usage, { publish: false });
       let entry = null;
       if (meal.logNutrition !== false) {
         entry = await nutrition.addEntry({
@@ -113,10 +113,17 @@ export default function App() {
           confirmed: true,
         });
       }
+      if (deductions?.length) await pantry.publishUndo(entry?.id);
       return { deductions, entryId: entry?.id };
     },
     [nutrition, pantry]
   );
+
+  const handleUndo = useCallback(async () => {
+    const entryId = await pantry.undo();
+    if (entryId) await nutrition.deleteEntry(entryId);
+    return entryId;
+  }, [nutrition, pantry]);
 
   const shell = !ready || pantry.loading || nutrition.loading ? (
     <View style={styles.loader}>
@@ -133,7 +140,7 @@ export default function App() {
           onLogMeal={handleLogMeal}
           premium={premiumState.premium}
           onSubscribe={premiumState.subscribe}
-          onUndoPantry={pantry.undo}
+          onUndoPantry={handleUndo}
           onDeleteEntry={nutrition.deleteEntry}
           onRecordIntake={nutrition.addEntry}
         />

@@ -34,7 +34,7 @@ function generateId() {
   return `${Date.now().toString(36)}-${seedCounter}`;
 }
 
-export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onConsume, canScan, useScan, canUndo, onUndo, onRecordIntake, onDeleteEntry }) {
+export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onConsume, canScan, useScan, canUndo, onUndo, onRecordIntake, onPublishUndo }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
@@ -44,7 +44,6 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
   const [voiceResult, setVoiceResult] = useState(null);
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [commandText, setCommandText] = useState('');
-  const [lastEntryId, setLastEntryId] = useState(null);
 
   const filteredItems = useMemo(() => {
     const list = !query.trim()
@@ -119,12 +118,13 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
           aliases: [storedName.toLowerCase(), draft.name.toLowerCase()],
           grams: quantityToGrams(quantity, draft.unit, storedName),
         },
-      ]);
+      ], { publish: false });
       closeVoice();
       if (!plans?.length) {
         Alert.alert(t('quickConsume'), t('consumeFailed'));
         return;
       }
+      let entryId = null;
       if (draft.countNutrition) {
         const nutrition = estimateNutrition(storedName, quantityToGrams(quantity, draft.unit, storedName), 'g');
         const entry = await onRecordIntake?.({
@@ -134,10 +134,9 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
           ...nutrition,
           confirmed: true,
         });
-        setLastEntryId(entry?.id || null);
-      } else {
-        setLastEntryId(null);
+        entryId = entry?.id || null;
       }
+      await onPublishUndo?.(entryId);
       return;
     }
     onAdd({
@@ -147,14 +146,12 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
       unit: draft.unit || 'g',
       expirationDate: draft.expirationDate,
     });
-    setLastEntryId(null);
     closeVoice();
   };
 
   const handleUndo = async () => {
+    if (!canUndo) return;
     await onUndo?.();
-    if (lastEntryId) await onDeleteEntry?.(lastEntryId);
-    setLastEntryId(null);
   };
 
   const handleGroceryScreenshot = async () => {
@@ -225,14 +222,16 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
             <Text style={styles.consumeButtonText}>{t('recognize')}</Text>
           </TouchableOpacity>
         </View>
-        {canUndo && (
-          <TouchableOpacity style={styles.undoButton} onPress={handleUndo}>
-            <Text style={styles.undoButtonText}>{t('undo')}</Text>
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={[styles.undoButton, !canUndo && styles.undoButtonIdle]}
+          onPress={handleUndo}
+          disabled={!canUndo}
+        >
+          <Text style={[styles.undoButtonText, !canUndo && styles.undoButtonTextIdle]}>{t('undo')}</Text>
+        </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.list} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
           <Text style={styles.loading}>{t('loading')}</Text>
         ) : filteredItems.length === 0 ? (
@@ -254,7 +253,7 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
             />
           ))
         )}
-        <View style={{ height: spacing.xxl }} />
+        <View style={{ height: spacing.lg }} />
       </ScrollView>
 
       {/* Floating quick actions */}
@@ -439,6 +438,7 @@ function VoiceModal({ t, text, setText, result, loading, onRecognize, onSave, on
   return (
     <View style={modalStyles.overlay}>
       <View style={modalStyles.container}>
+        <ScrollView showsVerticalScrollIndicator={false}>
         <View style={modalStyles.header}>
           <Text style={modalStyles.title}>{t('voiceInput')}</Text>
           <TouchableOpacity onPress={onClose}>
@@ -497,6 +497,7 @@ function VoiceModal({ t, text, setText, result, loading, onRecognize, onSave, on
             style={modalStyles.saveButton}
           />
         )}
+        </ScrollView>
       </View>
     </View>
   );
@@ -582,11 +583,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
   },
+  undoButtonIdle: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   undoButtonText: {
     fontSize: 11,
     lineHeight: 14,
     fontWeight: '500',
     color: colors.textInverse,
+  },
+  undoButtonTextIdle: {
+    color: colors.textSecondary,
   },
   addButton: {
     width: 44,
@@ -596,6 +605,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: spacing.sm,
+  },
+  list: {
+    marginBottom: 76,
   },
   scrollContent: {
     paddingHorizontal: spacing.md,
@@ -706,9 +718,10 @@ const modalStyles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxl : spacing.lg,
-    maxHeight: '90%',
+    maxHeight: '85%',
     width: '100%',
     maxWidth: 390,
+    overflow: 'scroll',
   },
   header: {
     flexDirection: 'row',

@@ -67,6 +67,7 @@ export function AppNavigator({
               onLogMeal={onLogMeal}
               premium={premium}
               onSubscribe={onSubscribe}
+              canUndo={pantryActions.canUndo}
               onUndo={() => onUndoPantry()}
               onDeleteEntry={onDeleteEntry}
             />
@@ -84,6 +85,7 @@ export function AppNavigator({
               canUndo={pantryActions.canUndo}
               onUndo={onUndoPantry}
               onRecordIntake={onRecordIntake}
+              onPublishUndo={pantryActions.publishUndo}
               onDeleteEntry={onDeleteEntry}
               canScan={pantryActions.canScan}
               useScan={pantryActions.useScan}

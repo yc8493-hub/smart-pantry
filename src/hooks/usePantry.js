@@ -1,7 +1,9 @@
-import { useState, useCallback, useMemo, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { PantryRepository } from '../data/repositories/pantryRepository';
 import { UserRepository } from '../data/repositories/userRepository';
 import { planPantryDeductions } from '../core/utils/pantryUsage';
+import { Storage } from '../data/storage';
+import { STORAGE_KEYS } from '../core/constants';
 
 let seedCounter = 0;
 function generateId() {
@@ -34,18 +36,40 @@ export function usePantry() {
     );
   }, [items, searchQuery]);
 
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const saved = await Storage.getItem(STORAGE_KEYS.UNDO);
+      if (!mounted || !Array.isArray(saved?.items)) return;
+      undoSnapshot.current = saved;
+      setCanUndo(true);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const remember = useCallback(async () => {
-    undoSnapshot.current = await PantryRepository.getAll();
+    undoSnapshot.current = { items: await PantryRepository.getAll(), entryId: null };
+    await Storage.setItem(STORAGE_KEYS.UNDO, undoSnapshot.current);
+  }, []);
+
+  const publishUndo = useCallback(async (entryId) => {
+    if (!undoSnapshot.current) return;
+    if (entryId) undoSnapshot.current = { ...undoSnapshot.current, entryId };
+    await Storage.setItem(STORAGE_KEYS.UNDO, undoSnapshot.current);
     setCanUndo(true);
   }, []);
 
   const undo = useCallback(async () => {
-    if (!undoSnapshot.current) return false;
-    await PantryRepository.replaceAll(undoSnapshot.current);
+    if (!undoSnapshot.current) return null;
+    const entryId = undoSnapshot.current.entryId || null;
+    await PantryRepository.replaceAll(undoSnapshot.current.items);
     undoSnapshot.current = null;
+    await Storage.removeItem(STORAGE_KEYS.UNDO);
     setCanUndo(false);
     await refresh();
-    return true;
+    return entryId;
   }, [refresh]);
 
   const addItem = useCallback(async (itemData) => {
@@ -53,29 +77,33 @@ export function usePantry() {
     const item = { ...itemData, id: itemData.id || generateId() };
     await PantryRepository.save(item);
     await refresh();
+    await publishUndo();
     return item;
-  }, [refresh, remember]);
+  }, [publishUndo, refresh, remember]);
 
   const updateItem = useCallback(async (id, updates) => {
-    await remember();
     const existing = await PantryRepository.getById(id);
     if (!existing) return null;
+    await remember();
     const item = { ...existing, ...updates };
     await PantryRepository.save(item);
     await refresh();
+    await publishUndo();
     return item;
-  }, [refresh, remember]);
+  }, [publishUndo, refresh, remember]);
 
   const deleteItem = useCallback(async (id) => {
     await remember();
     await PantryRepository.delete(id);
     await refresh();
-  }, [refresh, remember]);
+    await publishUndo();
+  }, [publishUndo, refresh, remember]);
 
-  const applyUsage = useCallback(async (usage) => {
-    await remember();
+  const applyUsage = useCallback(async (usage, options = {}) => {
     const current = await PantryRepository.getAll();
     const plans = planPantryDeductions(current, usage);
+    if (!plans.length) return plans;
+    await remember();
     for (const plan of plans) {
       if (plan.type === 'delete') {
         await PantryRepository.delete(plan.id);
@@ -87,8 +115,9 @@ export function usePantry() {
       }
     }
     await refresh();
+    if (options.publish !== false) await publishUndo();
     return plans;
-  }, [refresh, remember]);
+  }, [publishUndo, refresh, remember]);
 
   const addItems = useCallback(async (itemsData) => {
     for (const data of itemsData) {
@@ -118,6 +147,7 @@ export function usePantry() {
     deleteItem,
     applyUsage,
     undo,
+    publishUndo,
     canUndo,
     addItems,
     canScan,

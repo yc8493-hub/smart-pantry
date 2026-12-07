@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   USER_GOALS: '@smartpantry/user_goals',
   SCAN_QUOTA: '@smartpantry/scan_quota',
   PREMIUM: '@smartpantry/premium',
+  UNDO: '@smartpantry/undo_snapshot',
 };
 
 export const SCAN_QUOTA_DAILY = 5;
