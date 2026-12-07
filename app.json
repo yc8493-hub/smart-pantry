@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "smart-pantry",
+    "name": "Foodmate",
     "slug": "smart-pantry",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -18,7 +18,16 @@
       }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Foodmate needs access to photos to scan grocery screenshots and food packaging."
+        }
+      ]
+    ]
   }
 }
