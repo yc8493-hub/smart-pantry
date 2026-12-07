@@ -36,6 +36,7 @@ export function PhoneFrame({ children }) {
         <View style={[styles.screen, { borderRadius: Math.max(radius - bezel, 24), paddingBottom: 18 }]}>
           <View style={styles.island} />
           <View style={styles.app}>{children}</View>
+          <View nativeID="foodmate-overlay" pointerEvents="box-none" style={styles.overlayHost} />
         </View>
       </View>
     </View>
@@ -88,6 +89,7 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+    position: 'relative',
     overflow: 'hidden',
     backgroundColor: colors.background,
   },
@@ -104,5 +106,14 @@ const styles = StyleSheet.create({
   app: {
     flex: 1,
     paddingTop: 18,
+    overflow: 'hidden',
+  },
+  overlayHost: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 20,
   },
 });

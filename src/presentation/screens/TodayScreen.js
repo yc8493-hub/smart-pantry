@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   RefreshControl,
-  Modal,
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,6 +16,7 @@ import { MacroProgress } from '../components/shared/MacroProgress';
 import { ProgressRing, ProgressRingLabel } from '../components/shared/ProgressRing';
 import { EmptyState } from '../components/shared/EmptyState';
 import { Button } from '../components/shared/Button';
+import { PhoneSheet } from '../components/shared/PhoneSheet';
 import { getExpirationStatus, expirationLabel } from '../../core/utils/date';
 import { getFoodDisplayName } from '../../core/utils/foodNames';
 import { formatUnit } from '../../core/utils/units';
@@ -275,12 +275,12 @@ export function TodayScreen({ pantryItems, nutritionState, onLogMeal, premium, o
         <View style={{ height: spacing.md }} />
       </ScrollView>
 
-      <Modal visible={!!selectedMeal} animationType="slide" transparent>
+      <PhoneSheet visible={!!selectedMeal}>
         <MealDetailModal meal={selectedMeal} onClose={() => setSelectedMeal(null)} onCook={handleCook} t={t} />
-      </Modal>
-      <Modal visible={goalsOpen} animationType="slide" transparent>
+      </PhoneSheet>
+      <PhoneSheet visible={goalsOpen}>
         <GoalsModal goals={goals} t={t} onClose={() => setGoalsOpen(false)} onSave={updateGoals} />
-      </Modal>
+      </PhoneSheet>
     </SafeAreaView>
   );
 }
@@ -389,15 +389,17 @@ function GoalsModal({ goals, t, onClose, onSave }) {
   return (
     <View style={modalStyles.overlay}>
       <View style={modalStyles.container}>
-        <Text style={modalStyles.title}>{t('editGoals')}</Text>
-        {['calories', 'protein', 'carbs', 'fat'].map((key) => (
-          <View key={key}>
-            <Text style={modalStyles.sectionLabel}>{t(key)}</Text>
-            {field(key)}
-          </View>
-        ))}
-        {gap.inconsistent && <Text style={modalStyles.basis}>{t('goalMismatch', { diff: gap.diff })}</Text>}
-        <Button title={t('save')} onPress={() => { onSave?.({ calories: Number(draft.calories) || 0, protein: Number(draft.protein) || 0, carbs: Number(draft.carbs) || 0, fat: Number(draft.fat) || 0 }); onClose(); }} />
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <Text style={modalStyles.title}>{t('editGoals')}</Text>
+          {['calories', 'protein', 'carbs', 'fat'].map((key) => (
+            <View key={key}>
+              <Text style={modalStyles.sectionLabel}>{t(key)}</Text>
+              {field(key)}
+            </View>
+          ))}
+          {gap.inconsistent && <Text style={modalStyles.basis}>{t('goalMismatch', { diff: gap.diff })}</Text>}
+          <Button title={t('save')} onPress={() => { onSave?.({ calories: Number(draft.calories) || 0, protein: Number(draft.protein) || 0, carbs: Number(draft.carbs) || 0, fat: Number(draft.fat) || 0 }); onClose(); }} />
+        </ScrollView>
       </View>
     </View>
   );
@@ -671,9 +673,9 @@ const modalStyles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
-    maxHeight: '85%',
+    maxHeight: '100%',
     width: '100%',
-    maxWidth: 390,
+    overflow: 'scroll',
   },
   header: {
     flexDirection: 'row',

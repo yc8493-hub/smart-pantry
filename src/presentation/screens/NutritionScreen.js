@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Modal,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -16,6 +15,7 @@ import { Button } from '../components/shared/Button';
 import { MacroProgress } from '../components/shared/MacroProgress';
 import { ProgressRing, ProgressRingLabel } from '../components/shared/ProgressRing';
 import { EmptyState } from '../components/shared/EmptyState';
+import { PhoneSheet } from '../components/shared/PhoneSheet';
 import { estimateNutrition } from '../../core/utils/nutrition';
 import { formatDateISO } from '../../core/utils/date';
 import { getFoodDisplayName } from '../../core/utils/foodNames';
@@ -135,15 +135,15 @@ export function NutritionScreen({
         <View style={{ height: spacing.xxl }} />
       </ScrollView>
 
-      <Modal visible={goalsModalVisible} animationType="slide" transparent>
+      <PhoneSheet visible={goalsModalVisible}>
         <GoalsModal t={t} goals={goals} onClose={() => setGoalsModalVisible(false)} onSave={onUpdateGoals} />
-      </Modal>
+      </PhoneSheet>
 
-      <Modal visible={addModalVisible} animationType="slide" transparent>
+      <PhoneSheet visible={addModalVisible}>
         <AddFoodModal t={t} onClose={() => setAddModalVisible(false)} onSave={handleAddFood} />
-      </Modal>
+      </PhoneSheet>
 
-      <Modal visible={langModalVisible} animationType="slide" transparent>
+      <PhoneSheet visible={langModalVisible}>
         <LanguageModal
           t={t}
           current={language}
@@ -151,7 +151,7 @@ export function NutritionScreen({
           onSelect={setLanguage}
           onClose={() => setLangModalVisible(false)}
         />
-      </Modal>
+      </PhoneSheet>
     </SafeAreaView>
   );
 }
@@ -464,7 +464,9 @@ const modalStyles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xxl,
-    maxHeight: '90%',
+    maxHeight: '100%',
+    width: '100%',
+    overflow: 'scroll',
   },
   header: {
     flexDirection: 'row',

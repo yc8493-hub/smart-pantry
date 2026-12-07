@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   TextInput,
-  Modal,
   Alert,
   Platform,
 } from 'react-native';
@@ -17,6 +16,7 @@ import { colors, spacing, typography, commonStyles, borderRadius } from '../../c
 import { Card } from '../components/shared/Card';
 import { Button } from '../components/shared/Button';
 import { EmptyState } from '../components/shared/EmptyState';
+import { PhoneSheet } from '../components/shared/PhoneSheet';
 import { formatDate, getExpirationStatus, expirationLabel } from '../../core/utils/date';
 import { UNITS } from '../../core/constants';
 import { getFoodDisplayName, toStoredFoodName } from '../../core/utils/foodNames';
@@ -272,18 +272,16 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
         </TouchableOpacity>
       </View>
 
-      {/* Add/Edit Modal */}
-      <Modal visible={modalVisible} animationType="slide" transparent>
+      <PhoneSheet visible={modalVisible}>
         <ItemFormModal
           item={editingItem}
           t={t}
           onClose={() => setModalVisible(false)}
           onSave={handleSave}
         />
-      </Modal>
+      </PhoneSheet>
 
-      {/* Voice Modal */}
-      <Modal visible={voiceModalVisible} animationType="slide" transparent>
+      <PhoneSheet visible={voiceModalVisible}>
         <VoiceModal
           t={t}
           text={voiceText}
@@ -294,7 +292,7 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
           onSave={handleVoiceSave}
           onClose={closeVoice}
         />
-      </Modal>
+      </PhoneSheet>
     </SafeAreaView>
   );
 }
@@ -718,9 +716,8 @@ const modalStyles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: Platform.OS === 'ios' ? spacing.xxl : spacing.lg,
-    maxHeight: '85%',
+    maxHeight: '100%',
     width: '100%',
-    maxWidth: 390,
     overflow: 'scroll',
   },
   header: {

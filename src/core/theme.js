@@ -132,6 +132,8 @@ export const shadows = {
 export const commonStyles = {
   screen: {
     flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
     backgroundColor: colors.background,
   },
   screenContent: {
