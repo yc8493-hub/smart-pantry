@@ -33,10 +33,10 @@ export function PhoneFrame({ children }) {
   return (
     <View style={styles.stage}>
       <View style={[styles.device, { width: size.width, height: size.height, borderRadius: radius, padding: bezel }]}>
-        <View style={[styles.screen, { borderRadius: Math.max(radius - bezel, 24), paddingBottom: 18 }]}>
+        <View style={[styles.screen, { borderRadius: Math.max(radius - bezel, 24), paddingBottom: 10 }]}>
           <View style={styles.island} />
           <View style={styles.app}>{children}</View>
-          <View nativeID="foodmate-overlay" pointerEvents="box-none" style={styles.overlayHost} />
+          <View nativeID="foodmate-overlay" pointerEvents="none" style={styles.overlayHost} />
         </View>
       </View>
     </View>

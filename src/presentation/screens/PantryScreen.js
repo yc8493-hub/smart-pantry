@@ -76,10 +76,7 @@ export function PantryScreen({ items, loading, onAdd, onUpdate, onDelete, onCons
   };
 
   const handleDelete = (item) => {
-    Alert.alert(t('delete'), t('deleteItemPrompt', { name: item.name }), [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('delete'), style: 'destructive', onPress: () => onDelete(item.id) },
-    ]);
+    onDelete(item.id);
   };
 
   const handleVoice = async () => {
@@ -317,8 +314,8 @@ function PantryItemCard({ item, t, onEdit, onDelete }) {
 
   return (
     <Card style={styles.itemCard}>
-      <TouchableOpacity onPress={onEdit} activeOpacity={0.8}>
-        <View style={styles.itemRow}>
+      <View style={styles.itemRow}>
+        <TouchableOpacity style={styles.itemMain} onPress={onEdit} activeOpacity={0.8}>
           <View style={[styles.itemDot, { backgroundColor: statusColor }]} />
           <View style={styles.itemInfo}>
             <Text style={styles.itemName}>{getFoodDisplayName(item.name, t)}</Text>
@@ -327,18 +324,18 @@ function PantryItemCard({ item, t, onEdit, onDelete }) {
               {formatDate(item.expirationDate)}
             </Text>
           </View>
-          <View style={styles.itemActions}>
-            <View style={[styles.itemBadge, { backgroundColor: statusColor + '20' }]}>
-              <Text style={[styles.itemBadgeText, { color: statusColor }]}>
-                {expirationLabel(daysLeft, t)}
-              </Text>
-            </View>
-            <TouchableOpacity onPress={onDelete} style={styles.deleteButton}>
-              <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
-            </TouchableOpacity>
+        </TouchableOpacity>
+        <View style={styles.itemActions}>
+          <View style={[styles.itemBadge, { backgroundColor: statusColor + '20' }]}>
+            <Text style={[styles.itemBadgeText, { color: statusColor }]}>
+              {expirationLabel(daysLeft, t)}
+            </Text>
           </View>
+          <TouchableOpacity onPress={onDelete} style={styles.deleteButton} accessibilityRole="button">
+            <Ionicons name="trash-outline" size={18} color={colors.textTertiary} />
+          </TouchableOpacity>
         </View>
-      </TouchableOpacity>
+      </View>
     </Card>
   );
 }
@@ -634,6 +631,12 @@ const styles = StyleSheet.create({
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  itemMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minWidth: 0,
   },
   itemDot: {
     width: 10,
